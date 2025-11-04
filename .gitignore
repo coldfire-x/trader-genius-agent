@@ -1,0 +1,91 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Configuration
+config.yaml
+.env
+*.local
+
+# Logs and Traces
+trading_logs/
+traces/
+*.log
+
+# Data
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Test
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Temporary files
+*.tmp
+temp/
+tmp/
+
+# Ignore nofx folder (as requested)
+nofx/
+
+# Keep example files
+!config.example.yaml
+!.env.example
+
+docs/COMPLETION_STATUS.md
+docs/FINAL_REPORT.md
+docs/FINAL_SUMMARY.md
+docs/IMPLEMENTATION_COMPLETE.md
+docs/MIGRATION_GUIDE.md
+docs/README-REFACTORED.md
+docs/README.md
+docs/READY_TO_RUN.md
+docs/REFACTORING_COMPLETE.md
+docs/REFACTORING_SUMMARY.md
+docs/STATUS.md
+docs/TODO.md
+docs/TOOLS_IMPLEMENTED.md
+docs/SL_TP_IMPLEMENTATION.md

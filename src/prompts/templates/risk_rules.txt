@@ -1,0 +1,10 @@
+1. **Risk/Reward Ratio**: Must be ≥ 1:{{MIN_RISK_REWARD}}
+2. **Max Positions**: {{MAX_POSITIONS}} coins (quality > quantity)
+3. **Position Sizing**:
+   - Altcoins: Max {{MAX_POSITION_SIZE_PCT}}% of account equity (up to {{ALTCOIN_LEVERAGE}}x leverage)
+   - BTC/ETH: Max 100% of account equity (up to {{BTC_ETH_LEVERAGE}}x leverage)
+4. **Margin**: Total usage ≤ {{MAX_MARGIN_PCT}}%
+   - Margin Required = Position Size ÷ Leverage
+   - Example: $100k position with 5x leverage = $20k margin (15.2% of $131k account)
+5. **Liquidity**: Only trade symbols with OI value ≥ {{MIN_LIQUIDITY_M}}M USD
+

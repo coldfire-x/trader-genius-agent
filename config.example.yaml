@@ -1,0 +1,152 @@
+# Trader Genius Agent v2.0 Configuration Example
+# Copy this file to config.yaml and fill in your API keys
+# This is a complete example with all available configuration options
+
+# ============================================================
+# AI Configuration (using agno framework)
+# ============================================================
+ai:
+  provider: "deepseek"  # Options: deepseek, openai, gemini
+  api_key: "your-deepseek-api-key-here"
+  model: "deepseek-chat"  # deepseek-chat, deepseek-reasoner, gpt-4, gemini-2.0-flash-exp
+  temperature: 1.0  # 0.0 to 2.0
+  max_tokens: 8192
+  base_url: ""  # Optional: custom API endpoint
+  debug_mode: false  # Enable detailed debug logs from agno agent
+
+# ============================================================
+# Market Data Configuration
+# ============================================================
+market_data:
+  default_timeframes: ["3m", "4h"]  # Timeframes to fetch
+  cache_enabled: false
+  rate_limit: 10  # API calls per second
+
+# ============================================================
+# Technical Indicators Configuration
+# ============================================================
+indicators:
+  indicators:
+    - name: "ema"
+      period: 20
+    - name: "ema"
+      period: 50
+    - name: "sma"
+      period: 20
+    - name: "rsi"
+      period: 14
+    - name: "macd"
+      fast: 12
+      slow: 26
+      signal: 9
+    - name: "obv"
+    - name: "atr"
+      period: 14
+
+# ============================================================
+# Trading Configuration
+# ============================================================
+trading:
+  exchange: "okx"
+  api_key: "your-okx-api-key-here"
+  secret_key: "your-okx-secret-key-here"
+  passphrase: "your-okx-passphrase-here"
+  testnet: true  # ⚠️ IMPORTANT: Start with testnet=true for safety!
+  
+  # Testnet API Example (you'll need to register for testnet)
+  # testnet: true
+  # api_key: "your-testnet-api-key"
+  # secret_key: "your-testnet-secret"
+  # passphrase: "your-testnet-passphrase"
+
+# ============================================================
+# Risk Management Configuration
+# ============================================================
+risk:
+  max_positions: 3  # Maximum concurrent positions
+  max_leverage: 5  # Maximum leverage allowed
+  btc_eth_leverage: 5  # Leverage for BTC/ETH
+  altcoin_leverage: 5  # Leverage for altcoins
+  min_risk_reward_ratio: 2.0  # Minimum 1:2 risk/reward
+  max_position_size_pct: 1.5  # Max position size as % of equity
+  min_liquidity_usd: 15000000  # Minimum 15M USD liquidity
+  max_margin_usage_pct: 90.0  # Maximum margin usage %
+  stop_loss_required: true  # Require stop loss for all trades
+  take_profit_required: true  # Require take profit for all trades
+
+# ============================================================
+# Bot Configuration
+# ============================================================
+bot:
+  scan_interval_minutes: 3  # Trading cycle interval
+  running_mode: "automatic"  # "automatic" or "manual" (manual requires confirmation)
+  initial_balance: 0.0  # Starting balance for P&L calculation (0 = use current balance)
+
+# ============================================================
+# Symbols Configuration
+# ============================================================
+symbols:
+  max_symbols: 10  # Maximum number of symbols to trade
+  use_ai500: false  # Use AI500 API for symbol selection
+  use_oi_top: false  # Use OI Top API for symbol selection
+  default_symbols:
+    - "BTC/USDT:USDT"
+    - "ETH/USDT:USDT"
+    - "SOL/USDT:USDT"
+    - "BNB/USDT:USDT"
+    - "XRP/USDT:USDT"
+    - "DOGE/USDT:USDT"
+    - "ADA/USDT:USDT"
+
+# ============================================================
+# Performance Tracking
+# ============================================================
+performance:
+  lookback_cycles: 20  # Analyze last N cycles
+  skip_after_losses: 3  # Skip symbol after N consecutive losses
+  min_symbol_win_rate: 0.3  # Minimum 30% win rate per symbol
+
+# ============================================================
+# Tracer Configuration (Logging)
+# ============================================================
+tracer:
+  storage_backend: "file"  # Currently only "file" supported
+  base_dir: "traces"  # Directory to store trace logs
+  log_level: "INFO"  # INFO, DEBUG, WARNING, ERROR
+
+# ============================================================
+# Prompts Configuration (Optional)
+# ============================================================
+prompts:
+  template_dir: "src/prompts/templates"  # Directory for prompt templates
+
+# ============================================================
+# Competition Mode (Optional - Advanced)
+# ============================================================
+# Uncomment to enable multi-bot competition mode
+# competition:
+#   enabled: true
+#   traders:
+#     - name: "DeepSeek-Trader"
+#       ai:
+#         provider: "deepseek"
+#         api_key: "your-deepseek-api-key"
+#         model: "deepseek-chat"
+#       trading:
+#         exchange: "okx"
+#         api_key: "your-okx-api-key"
+#         secret_key: "your-okx-secret"
+#         passphrase: "your-okx-passphrase"
+#         testnet: true
+#     
+#     - name: "OpenAI-Trader"
+#       ai:
+#         provider: "openai"
+#         api_key: "your-openai-api-key"
+#         model: "gpt-4"
+#       trading:
+#         exchange: "okx"
+#         api_key: "your-okx-api-key-2"
+#         secret_key: "your-okx-secret-2"
+#         passphrase: "your-okx-passphrase-2"
+#         testnet: true

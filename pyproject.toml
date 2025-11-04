@@ -1,0 +1,70 @@
+[project]
+name = "trader-genius-agent"
+version = "2.0.0"
+description = "AI-powered cryptocurrency trading bot with clean modular architecture"
+authors = [
+    {name = "Trader Genius Team"}
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Async HTTP
+    "aiohttp>=3.9.0",
+    # Configuration and Validation
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.0",
+    # Data Analysis
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    # Exchange and Trading
+    "ccxt>=4.0.0",
+    # Technical Analysis
+    "ta>=0.11.0",
+    # Terminal UI
+    "rich>=13.0.0",
+    "colorama>=0.4.6",
+    "agno>=2.2.6",
+    "httpx==0.27.2",
+    "openai>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ['py311']
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
