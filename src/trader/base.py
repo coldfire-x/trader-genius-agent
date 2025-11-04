@@ -85,19 +85,28 @@ class Trader(ABC):
         side: OrderSide,
         quantity: float,
         leverage: int = 1,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
         **params
     ) -> Order:
-        """Place market order
+        """Place market order with optional attached SL/TP
         
         Args:
             symbol: Trading symbol
             side: Order side (BUY/SELL)
             quantity: Order quantity
             leverage: Leverage multiplier
+            stop_loss: Optional stop loss price (attached algo order)
+            take_profit: Optional take profit price (attached algo order)
             **params: Additional parameters
             
         Returns:
             Placed order
+            
+        Note:
+            Implementations should use exchange-native attached algo orders
+            when available (e.g., OKX) for better management and automatic
+            cancellation when one order triggers.
         """
         pass
     
@@ -109,9 +118,11 @@ class Trader(ABC):
         price: float,
         quantity: float,
         leverage: int = 1,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
         **params
     ) -> Order:
-        """Place limit order
+        """Place limit order with optional attached SL/TP
         
         Args:
             symbol: Trading symbol
@@ -119,10 +130,17 @@ class Trader(ABC):
             price: Limit price
             quantity: Order quantity
             leverage: Leverage multiplier
+            stop_loss: Optional stop loss price (attached algo order)
+            take_profit: Optional take profit price (attached algo order)
             **params: Additional parameters
             
         Returns:
             Placed order
+            
+        Note:
+            Implementations should use exchange-native attached algo orders
+            when available (e.g., OKX) for better management and automatic
+            cancellation when one order triggers.
         """
         pass
     
@@ -348,39 +366,23 @@ class Trader(ABC):
                 # Calculate quantity = size_usd / price
                 quantity = decision.position_size_usd / current_price
                 
-                # Place market order with proper parameters
+                # Place market order with attached SL/TP
+                # This is the new approach - attached algo orders are managed by OKX
                 order = await self.place_market_order(
                     symbol=decision.symbol,
                     side=OrderSide.BUY,
                     quantity=quantity,
-                    leverage=decision.leverage
+                    leverage=decision.leverage,
+                    stop_loss=decision.stop_loss if decision.stop_loss > 0 else None,
+                    take_profit=decision.take_profit if decision.take_profit > 0 else None
                 )
                 
-                # Place stop-loss and take-profit orders if specified
+                # Build message with SL/TP info
                 sl_tp_messages = []
                 if decision.stop_loss > 0:
-                    try:
-                        sl_order = await self.place_stop_loss_order(
-                            symbol=decision.symbol,
-                            side=OrderSide.SELL,  # Close long = sell
-                            stop_price=decision.stop_loss,
-                            quantity=quantity
-                        )
-                        sl_tp_messages.append(f"SL @ ${decision.stop_loss:.2f}")
-                    except Exception as e:
-                        print(f"   ⚠️  Failed to place stop-loss: {e}")
-                
+                    sl_tp_messages.append(f"SL @ ${decision.stop_loss:.2f}")
                 if decision.take_profit > 0:
-                    try:
-                        tp_order = await self.place_take_profit_order(
-                            symbol=decision.symbol,
-                            side=OrderSide.SELL,  # Close long = sell
-                            price=decision.take_profit,
-                            quantity=quantity
-                        )
-                        sl_tp_messages.append(f"TP @ ${decision.take_profit:.2f}")
-                    except Exception as e:
-                        print(f"   ⚠️  Failed to place take-profit: {e}")
+                    sl_tp_messages.append(f"TP @ ${decision.take_profit:.2f}")
                 
                 message = f"Opened long position: {order.id}, size: ${decision.position_size_usd:.2f} @ ${current_price:.2f}"
                 if sl_tp_messages:
@@ -423,39 +425,23 @@ class Trader(ABC):
                 # Calculate quantity
                 quantity = decision.position_size_usd / current_price
                 
-                # Place market order
+                # Place market order with attached SL/TP
+                # This is the new approach - attached algo orders are managed by OKX
                 order = await self.place_market_order(
                     symbol=decision.symbol,
                     side=OrderSide.SELL,
                     quantity=quantity,
-                    leverage=decision.leverage
+                    leverage=decision.leverage,
+                    stop_loss=decision.stop_loss if decision.stop_loss > 0 else None,
+                    take_profit=decision.take_profit if decision.take_profit > 0 else None
                 )
                 
-                # Place stop-loss and take-profit orders if specified
+                # Build message with SL/TP info
                 sl_tp_messages = []
                 if decision.stop_loss > 0:
-                    try:
-                        sl_order = await self.place_stop_loss_order(
-                            symbol=decision.symbol,
-                            side=OrderSide.BUY,  # Close short = buy
-                            stop_price=decision.stop_loss,
-                            quantity=quantity
-                        )
-                        sl_tp_messages.append(f"SL @ ${decision.stop_loss:.2f}")
-                    except Exception as e:
-                        print(f"   ⚠️  Failed to place stop-loss: {e}")
-                
+                    sl_tp_messages.append(f"SL @ ${decision.stop_loss:.2f}")
                 if decision.take_profit > 0:
-                    try:
-                        tp_order = await self.place_take_profit_order(
-                            symbol=decision.symbol,
-                            side=OrderSide.BUY,  # Close short = buy
-                            price=decision.take_profit,
-                            quantity=quantity
-                        )
-                        sl_tp_messages.append(f"TP @ ${decision.take_profit:.2f}")
-                    except Exception as e:
-                        print(f"   ⚠️  Failed to place take-profit: {e}")
+                    sl_tp_messages.append(f"TP @ ${decision.take_profit:.2f}")
                 
                 message = f"Opened short position: {order.id}, size: ${decision.position_size_usd:.2f} @ ${current_price:.2f}"
                 if sl_tp_messages:

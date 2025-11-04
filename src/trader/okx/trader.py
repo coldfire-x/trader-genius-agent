@@ -42,8 +42,8 @@ class OKXTrader(Trader):
     async def connect(self) -> None:
         """Connect to exchange"""
         try:
-            # Test connection by fetching balance
-            await self.exchange.load_markets()
+            # Test connection by fetching balance (synchronous CCXT)
+            self.exchange.load_markets()
             self.is_connected = True
             print(f"✅ Connected to OKX")
         except Exception as e:
@@ -53,7 +53,10 @@ class OKXTrader(Trader):
     async def close(self) -> None:
         """Close exchange connection"""
         if hasattr(self.exchange, 'close'):
-            await self.exchange.close()
+            try:
+                self.exchange.close()
+            except:
+                pass  # Ignore close errors for sync CCXT
         self.is_connected = False
     
     async def get_balance(self, initial_balance: Optional[float] = None) -> Balance:
@@ -173,14 +176,55 @@ class OKXTrader(Trader):
         side: OrderSide,
         quantity: float,
         leverage: int = 1,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
         **params
     ) -> Order:
-        """Place market order"""
+        """Place market order with optional attached SL/TP
+        
+        Args:
+            symbol: Trading symbol
+            side: Order side (BUY/SELL)
+            quantity: Order quantity
+            leverage: Leverage multiplier
+            stop_loss: Optional stop loss price (attached algo order)
+            take_profit: Optional take profit price (attached algo order)
+            **params: Additional parameters
+            
+        Returns:
+            Placed order
+            
+        Note:
+            When stop_loss or take_profit is provided, OKX will automatically
+            create attached algo orders that are managed together. When one
+            triggers, the other is automatically cancelled by OKX.
+        """
         try:
             # Set leverage first
             await self.set_leverage(symbol, leverage)
             
-            # Place order
+            # Build order parameters with attached algo orders
+            order_params = {'tdMode': 'cross'}
+            
+            # Add stop loss as attached algo order if provided
+            if stop_loss is not None:
+                order_params['stopLoss'] = {
+                    'triggerPrice': str(stop_loss),
+                    'triggerType': 'last',
+                    'orderType': 'market'
+                }
+                print(f"   📌 Attaching SL @ ${stop_loss:.2f}")
+            
+            # Add take profit as attached algo order if provided
+            if take_profit is not None:
+                order_params['takeProfit'] = {
+                    'triggerPrice': str(take_profit),
+                    'triggerType': 'last',
+                    'orderType': 'market'
+                }
+                print(f"   📌 Attaching TP @ ${take_profit:.2f}")
+            
+            # Place order with attached SL/TP
             try:
                 order_data = self.exchange.create_order(
                     symbol,
@@ -188,7 +232,7 @@ class OKXTrader(Trader):
                     side.value,
                     quantity,
                     None,
-                    {'tdMode': 'cross'}
+                    order_params
                 )
             except Exception as create_error:
                 print(f"❌ Exchange API error creating order: {create_error}")
@@ -202,7 +246,7 @@ class OKXTrader(Trader):
             
             order = self._parse_order(order_data)
             
-            # Save order to database
+            # Save order to database (SL/TP are managed by OKX as attached orders)
             self._save_order_to_db(order, is_stop_loss=False, is_take_profit=False)
             
             return order
@@ -218,11 +262,53 @@ class OKXTrader(Trader):
         price: float,
         quantity: float,
         leverage: int = 1,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
         **params
     ) -> Order:
-        """Place limit order"""
+        """Place limit order with optional attached SL/TP
+        
+        Args:
+            symbol: Trading symbol
+            side: Order side (BUY/SELL)
+            price: Limit price
+            quantity: Order quantity
+            leverage: Leverage multiplier
+            stop_loss: Optional stop loss price (attached algo order)
+            take_profit: Optional take profit price (attached algo order)
+            **params: Additional parameters
+            
+        Returns:
+            Placed order
+            
+        Note:
+            When stop_loss or take_profit is provided, OKX will automatically
+            create attached algo orders that are managed together. When one
+            triggers, the other is automatically cancelled by OKX.
+        """
         try:
             await self.set_leverage(symbol, leverage)
+            
+            # Build order parameters with attached algo orders
+            order_params = {'tdMode': 'cross'}
+            
+            # Add stop loss as attached algo order if provided
+            if stop_loss is not None:
+                order_params['stopLoss'] = {
+                    'triggerPrice': str(stop_loss),
+                    'triggerType': 'last',
+                    'orderType': 'market'
+                }
+                print(f"   📌 Attaching SL @ ${stop_loss:.2f}")
+            
+            # Add take profit as attached algo order if provided
+            if take_profit is not None:
+                order_params['takeProfit'] = {
+                    'triggerPrice': str(take_profit),
+                    'triggerType': 'last',
+                    'orderType': 'market'
+                }
+                print(f"   📌 Attaching TP @ ${take_profit:.2f}")
             
             order_data = self.exchange.create_order(
                 symbol,
@@ -230,7 +316,7 @@ class OKXTrader(Trader):
                 side.value,
                 quantity,
                 price,
-                {'tdMode': 'cross'}
+                order_params
             )
             
             if not order_data:
@@ -238,7 +324,7 @@ class OKXTrader(Trader):
             
             order = self._parse_order(order_data)
             
-            # Save order to database
+            # Save order to database (SL/TP are managed by OKX as attached orders)
             self._save_order_to_db(order, is_stop_loss=False, is_take_profit=False)
             
             return order
@@ -255,7 +341,16 @@ class OKXTrader(Trader):
         quantity: float,
         **params
     ) -> Order:
-        """Place stop loss order using OKX trigger order"""
+        """Place stop loss order using OKX trigger order
+        
+        Note:
+            DEPRECATED: Use place_market_order() or place_limit_order() with
+            stop_loss parameter instead. Attached algo orders are better as
+            they're automatically managed by OKX and won't become orphaned.
+            
+            This method is kept for backward compatibility and special cases
+            where standalone SL orders are needed.
+        """
         try:
             # OKX trigger order parameters
             # For stop loss: when price reaches stop_price, execute market order
@@ -265,6 +360,8 @@ class OKXTrader(Trader):
                 'orderPx': '-1',  # -1 means market price when triggered
                 'triggerType': 'last',  # Trigger based on last traded price
             }
+            
+            print(f"   ⚠️  Using standalone SL order (consider using attached SL instead)")
             
             # For OKX, we need to pass -1 as the price parameter for market execution
             order_data = self.exchange.create_order(
@@ -298,7 +395,16 @@ class OKXTrader(Trader):
         quantity: float,
         **params
     ) -> Order:
-        """Place take profit order using OKX trigger order"""
+        """Place take profit order using OKX trigger order
+        
+        Note:
+            DEPRECATED: Use place_market_order() or place_limit_order() with
+            take_profit parameter instead. Attached algo orders are better as
+            they're automatically managed by OKX and won't become orphaned.
+            
+            This method is kept for backward compatibility and special cases
+            where standalone TP orders are needed.
+        """
         try:
             # OKX trigger order parameters
             # For take profit: when price reaches target, execute market order
@@ -308,6 +414,8 @@ class OKXTrader(Trader):
                 'orderPx': '-1',  # -1 means market price when triggered
                 'triggerType': 'last',  # Trigger based on last traded price
             }
+            
+            print(f"   ⚠️  Using standalone TP order (consider using attached TP instead)")
             
             # For OKX, we need to pass -1 as the price parameter for market execution
             order_data = self.exchange.create_order(
@@ -359,7 +467,13 @@ class OKXTrader(Trader):
             return 0
     
     async def close_position(self, symbol: str, side: str) -> Order:
-        """Close position and cancel related stop-loss/take-profit orders"""
+        """Close position
+        
+        Note:
+            When using attached algo orders (recommended approach), OKX automatically
+            cancels the SL/TP orders when the position is closed. This method only
+            needs to cancel standalone SL/TP orders if they exist (legacy/fallback).
+        """
         try:
             positions = await self.get_positions()
             position = next((p for p in positions if p.symbol == symbol and p.side == side), None)
@@ -367,29 +481,34 @@ class OKXTrader(Trader):
             if not position:
                 raise ValueError(f"No {side} position found for {symbol}")
             
-            # Get SL/TP orders from database
-            print(f"   📋 Canceling stop-loss/take-profit orders for {symbol}...")
+            # Check for any standalone SL/TP orders in database and cancel them
+            # (This is mainly for backward compatibility with old orders)
             db_orders = self.order_db.get_sl_tp_orders_for_symbol(symbol)
             
-            canceled_count = 0
-            canceled_order_ids = []
-            
-            for db_order in db_orders:
-                try:
-                    await self.cancel_order(db_order['id'], symbol)
-                    canceled_count += 1
-                    canceled_order_ids.append(db_order['id'])
-                except Exception as e:
-                    print(f"   ⚠️  Failed to cancel order {db_order['id']}: {e}")
-            
-            # Mark orders as cancelled in database
-            if canceled_order_ids:
-                self.order_db.mark_orders_cancelled(canceled_order_ids)
-                print(f"   ✅ Canceled {canceled_count} stop-loss/take-profit order(s)")
+            if db_orders:
+                print(f"   📋 Canceling standalone stop-loss/take-profit orders for {symbol}...")
+                canceled_count = 0
+                canceled_order_ids = []
+                
+                for db_order in db_orders:
+                    try:
+                        await self.cancel_order(db_order['id'], symbol)
+                        canceled_count += 1
+                        canceled_order_ids.append(db_order['id'])
+                    except Exception as e:
+                        # Ignore errors - order might already be cancelled by OKX
+                        print(f"   ℹ️  Order {db_order['id']}: {e}")
+                
+                # Mark orders as cancelled in database
+                if canceled_order_ids:
+                    self.order_db.mark_orders_cancelled(canceled_order_ids)
+                    print(f"   ✅ Canceled {canceled_count} standalone order(s)")
             
             # Close with market order (opposite side)
+            # Any attached SL/TP orders are automatically cancelled by OKX
             close_side = OrderSide.SELL if side == "long" else OrderSide.BUY
             
+            print(f"   🔄 Closing {side} position (attached SL/TP auto-cancelled by OKX)")
             close_order = await self.place_market_order(
                 symbol,
                 close_side,
